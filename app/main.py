@@ -155,7 +155,7 @@ def build_feature_df(c: CustomerFeatures) -> pd.DataFrame:
     }
     return pd.DataFrame([row], columns=FEATURE_ORDER)
 
-def make_explanation(prob: float, c: CustomerFeatures) -> str:
+def make_explanation(c: CustomerFeatures) -> str:
     signals = []
     if c.recency_days > 90:      signals.append(f"no order in {c.recency_days} days")
     if c.sessions_30d <= 1:      signals.append("very low web activity")
@@ -165,8 +165,8 @@ def make_explanation(prob: float, c: CustomerFeatures) -> str:
     if c.avg_discount_pct_180d > 0.4: signals.append("high discount dependency")
     if c.last_visit_days_ago > 14:    signals.append(f"last web visit {c.last_visit_days_ago} days ago")
     if not signals:
-        signals.append("moderate recency and engagement — near decision boundary")
-    return "Risk drivers: " + "; ".join(signals[:3]) + "."
+        signals.append("none of the predefined rules matched")
+    return "Risk drivers: " + "; ".join(signals[:3]) + ". These are rule-based signals, not model attributions."
 
 def risk_level(prob: float) -> str:
     if prob >= 0.70: return "high"
@@ -177,10 +177,10 @@ def predict_one(c: CustomerFeatures) -> dict:
     feat_df = build_feature_df(c)
     prob = float(model.predict_proba(feat_df)[0][1])
     return {
-        "churn_probability": round(prob, 4),
+        "churn_probability": prob,
         "predicted_class":   int(prob >= THRESHOLD),
         "risk_level":        risk_level(prob),
-        "risk_explanation":  make_explanation(prob, c)
+        "risk_explanation":  make_explanation(c)
     }
 
 
